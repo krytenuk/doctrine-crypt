@@ -39,6 +39,11 @@ final class TestEnvironment
         $configuration->setProxyNamespace('FwsDoctrineCryptTestProxies');
         $configuration->setAutoGenerateProxyClasses(true);
 
+        // Doctrine ORM 3 on PHP 8.4 or later
+        if (PHP_VERSION_ID >= 80400 && method_exists($configuration, 'enableNativeLazyObjects')) {
+            $configuration->enableNativeLazyObjects(true);
+        }
+
         return new EntityManager(
             DriverManager::getConnection(
                 ['driverClass' => RecordingDriver::class, 'driverOptions' => ['database' => $this->database]],

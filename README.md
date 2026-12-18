@@ -13,7 +13,7 @@ Requirements
 ------------
 
 - PHP 8.2 or later with the `sodium` extension
-- Doctrine ORM 2.20 or a later 2.x version
+- Doctrine ORM 2.20 or a later 2.x version, or 3.6 or later
 - An application that uses config providers, such as Mezzio. Laminas MVC is no longer supported.
 
 Version 2 cannot read data encrypted by version 1. Decrypt it using version 1 before you upgrade.

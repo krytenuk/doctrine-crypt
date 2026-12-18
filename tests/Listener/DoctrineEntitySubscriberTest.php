@@ -7,7 +7,6 @@ namespace FwsDoctrineCrypt\Test\Listener;
 use Doctrine\Common\EventSubscriber;
 use Doctrine\ORM\Event\PreUpdateEventArgs;
 use Doctrine\ORM\Events;
-use Doctrine\ORM\Proxy\InternalProxy;
 use ParagonIE\CipherSweet\BlindIndex;
 use ParagonIE\CipherSweet\CipherSweet;
 use ParagonIE\CipherSweet\EncryptedRow;
@@ -302,7 +301,7 @@ final class DoctrineEntitySubscriberTest extends TestCase
         $entityManager = $this->environment->listeningEntityManager();
         $person = $entityManager->getReference(Person::class, $id);
 
-        self::assertInstanceOf(InternalProxy::class, $person);
+        self::assertTrue($entityManager->getUnitOfWork()->isUninitializedObject($person));
         self::assertSame('person@example.com', $person->getEmail());
         $entityManager->flush();
         self::assertSame([], $this->environment->database->writes);

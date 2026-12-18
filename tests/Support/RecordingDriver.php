@@ -10,6 +10,7 @@ use Doctrine\DBAL\Driver\Connection;
 use Doctrine\DBAL\Driver\Result;
 use Doctrine\DBAL\Driver\Statement;
 use Doctrine\DBAL\ParameterType;
+use Doctrine\DBAL\ServerVersionProvider;
 
 /**
  * Minimal in-memory DBAL driver that understands the simple SQL the ORM generates for the test entities.
@@ -56,24 +57,26 @@ final class RecordingConnection implements Connection
         return $this->database->lastId;
     }
 
-    public function beginTransaction(): bool
+    public function beginTransaction(): void
     {
-        return true;
     }
 
-    public function commit(): bool
+    public function commit(): void
     {
-        return true;
     }
 
-    public function rollBack(): bool
+    public function rollBack(): void
     {
-        return true;
     }
 
-    public function getNativeConnection(): ?object
+    public function getServerVersion(): string
     {
-        return null;
+        return '3.45.0';
+    }
+
+    public function getNativeConnection(): object
+    {
+        return $this->database;
     }
 }
 
@@ -86,11 +89,9 @@ final class RecordingStatement implements Statement
     {
     }
 
-    public function bindValue($param, $value, $type = ParameterType::STRING): bool
+    public function bindValue($param, $value, $type = ParameterType::STRING): void
     {
         $this->parameters[$param] = $value;
-
-        return true;
     }
 
     public function bindParam($param, &$variable, $type = ParameterType::STRING, $length = null): bool
@@ -115,7 +116,7 @@ final class RecordingStatement implements Statement
             $this->database->tables[$match[1]][$row['id']] = $row;
             $this->database->writes[] = ['INSERT', $match[1], $row];
 
-            return new ArrayResult([]);
+            return self::result([], []);
         }
 
         if (preg_match('/^UPDATE (\S+) SET (.*?) WHERE/', $this->sql, $match)) {
@@ -129,7 +130,7 @@ final class RecordingStatement implements Statement
             }
             $this->database->writes[] = ['UPDATE', $match[1], $changed];
 
-            return new ArrayResult([]);
+            return self::result([], []);
         }
 
         return $this->select($values);
@@ -152,7 +153,7 @@ final class RecordingStatement implements Statement
         $rows = $this->database->tables[$match[1]] ?? [];
 
         if (preg_match('/COUNT\(.*?\) AS (\w+)/', $this->sql, $count)) {
-            return new ArrayResult([[$count[1] => count($rows)]]);
+            return self::result([$count[1]], [[$count[1] => count($rows)]]);
         }
 
         if ($values && preg_match('/WHERE .*id = \?/', $this->sql)) {
@@ -169,6 +170,19 @@ final class RecordingStatement implements Statement
             $result[] = $aliased;
         }
 
-        return new ArrayResult($result);
+        return self::result($aliases[2], $result);
+    }
+
+    /**
+     * DBAL 3 takes rows keyed by column, DBAL 4 takes the column names and rows of values
+     *
+     * @param list<string>               $columns
+     * @param list<array<string, mixed>> $rows
+     */
+    private static function result(array $columns, array $rows): Result
+    {
+        return interface_exists(ServerVersionProvider::class)
+            ? new ArrayResult($columns, array_map(array_values(...), $rows))
+            : new ArrayResult($rows);
     }
 }

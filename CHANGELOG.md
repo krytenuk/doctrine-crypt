@@ -23,5 +23,6 @@ Encrypted columns must now be text types, use the type argument of EncryptedFiel
 Added support for null values and multiple blind indexes on a property
 Encrypt and decrypt commands now exit with a failure code if any record fails, and decrypt clears nullable blind indexes, --no-interaction runs them without asking
 Added doctrine-crypt:generate-key command to output a random encryption key
+Added support for Doctrine ORM 3.6 and later
 Removed the attribute cache and the cache_dir config
 Fixed the engine config being ignored
